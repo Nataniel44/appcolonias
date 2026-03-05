@@ -23,7 +23,8 @@ import Layout from "../layouts/Layout.astro";
 	>
 		<!-- SECCIÓN: ESTADO DEL SECADERO -->
 		<section
-			class="bg-white rounded-3xl p-6 shadow-xl border border-tierra-claro relative overflow-hidden"
+			id="secadero-card"
+			class="bg-white rounded-3xl p-6 shadow-xl border border-tierra-claro relative overflow-hidden cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-transform select-none"
 		>
 			<!-- Decoración de tarjeta -->
 			<div
@@ -133,58 +134,87 @@ import Layout from "../layouts/Layout.astro";
 
 			<!-- Lista Dinámica de Cargas -->
 			<div id="lista-cargas" class="flex flex-col gap-4">
-				<!-- Ejemplo de Item (Se generará vía JS con Firebase) -->
-				<article
-					class="bg-white p-5 rounded-2xl shadow-md border-l-8 border-yerba-medio flex flex-col gap-3 relative"
-				>
-					<div class="flex justify-between items-start">
-						<div>
-							<p
-								class="font-black text-2xl text-tierra-oscuro flex items-center gap-2"
-							>
-								🍃 Yerba
-							</p>
-							<p class="text-lg font-bold text-gray-600">
-								A <span class="text-yerba-medio">2.5 km</span> de
-								ti
-							</p>
-						</div>
-						<span
-							class="bg-green-100 text-green-800 text-sm font-bold px-3 py-1 rounded-full"
-							>Hace 5 min</span
-						>
-					</div>
+				<div class="text-center text-gray-400 py-10 font-bold">
+					<p class="text-4xl mb-4">📭</p>
+					<p>Buscando cargas cercanas...</p>
+				</div>
+			</div>
 
-					<a
-						href="https://wa.me/5493764000000"
-						class="mt-2 text-center bg-[#25D366] text-white py-4 rounded-xl text-xl font-bold flex items-center justify-center gap-3 shadow-[0_5px_0_#1DA851] active:translate-y-1 active:shadow-none transition-all"
-					>
-						<svg class="w-8 h-8 fill-current" viewBox="0 0 24 24"
-							><path
-								d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.347-.272.297-1.04 1.016-1.04 2.479 0 1.463 1.065 2.876 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"
-							></path></svg
-						>
-						Llamar por WhatsApp
-					</a>
-				</article>
+			<!-- Toast Notification Container -->
+			<div
+				id="toast-container"
+				class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-3 transition-all duration-300 pointer-events-none w-11/12 max-w-sm"
+			>
 			</div>
 		</section>
 	</main>
 </Layout>
 
 <script>
-	// Script rápido para simular la lógica y las pestañas en el frontend
-	// En producción, aquí importarías las funciones de firebase.ts
-	// import { publicarCarga } from '../lib/firebase';
+	// ---------------- LOCAL STORAGE DB MOCK ----------------
+	let userPhone = localStorage.getItem("agroturnos_phone");
+	if (!userPhone) {
+		userPhone = prompt(
+			"¡Bienvenido a AgroTurnos!\nPor favor ingresa tu número de WhatsApp para publicar cargas:",
+			"3764",
+		);
+		if (userPhone) localStorage.setItem("agroturnos_phone", userPhone);
+	}
 
+	const getCargas = () =>
+		JSON.parse(localStorage.getItem("agroturnos_cargas") || "[]");
+	const saveCargas = (cargas) =>
+		localStorage.setItem("agroturnos_cargas", JSON.stringify(cargas));
+
+	// ---------------- UI ELEMENTS ----------------
 	const tabProductor = document.getElementById("tab-productor");
 	const tabFletero = document.getElementById("tab-fletero");
 	const vistaProductor = document.getElementById("vista-productor");
 	const vistaFletero = document.getElementById("vista-fletero");
 	const btnYerba = document.getElementById("btn-yerba");
 	const btnMadera = document.getElementById("btn-madera");
+	const listaCargas = document.getElementById("lista-cargas");
 
-	// Lógica de Pestañas
+	// Secadero UI
+	const secaderoCard = document.getElementById("secadero-card");
+	const luzRoja = document.getElementById("luz-roja");
+	const luzAmarilla = document.getElementById("luz-amarilla");
+	const luzVerde = document.getElementById("luz-verde");
+	const textoSecadero = document.getElementById("texto-secadero");
+
+	// ---------------- TOAST SYSTEM ----------------
+	const showToast = (message, type = "success") => {
+		const container = document.getElementById("toast-container");
+		const toast = document.createElement("div");
+		const bgColor =
+			type === "success"
+				? "bg-green-600"
+				: type === "warning"
+					? "bg-yellow-500"
+					: "bg-red-600";
+
+		toast.className = `${bgColor} text-white px-6 py-4 rounded-2xl shadow-2xl font-bold flex items-center justify-center gap-3 transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-auto`;
+		toast.innerHTML = `
+			<span class="text-2xl">${type === "success" ? "✅" : type === "warning" ? "⚠️" : "❌"}</span>
+			<span class="text-lg">${message}</span>
+		`;
+		container.appendChild(toast);
+
+		// Animate in
+		setTimeout(() => {
+			toast.classList.remove("translate-y-10", "opacity-0");
+		}, 10);
+
+		// Animate out
+		setTimeout(() => {
+			toast.classList.add("translate-y-10", "opacity-0");
+			setTimeout(() => {
+				toast.remove();
+			}, 300);
+		}, 3000);
+	};
+
+	// ---------------- TABS LOGIC ----------------
 	tabProductor?.addEventListener("click", () => {
 		vistaProductor?.classList.remove("hidden");
 		vistaProductor?.classList.add("flex");
@@ -211,31 +241,179 @@ import Layout from "../layouts/Layout.astro";
 			"shadow",
 		);
 		tabProductor?.classList.add("text-gray-500");
+
+		renderCargas();
 	});
 
-	// Simulador de Publicación con GPS
-	const publicar = (tipo: string) => {
+	// ---------------- PUBLISH LOAD ----------------
+	const publicar = (tipo) => {
 		if ("geolocation" in navigator) {
+			// Simulate loading
+			const btn = tipo === "Yerba" ? btnYerba : btnMadera;
+			const originalHtml = btn.innerHTML;
+			btn.innerHTML = `<span class="text-4xl animate-spin">⏳</span><span class="text-2xl font-black uppercase">Ubicando...</span>`;
+			btn.classList.add("pointer-events-none", "opacity-80");
+
 			navigator.geolocation.getCurrentPosition(
 				(position) => {
-					alert(
-						`¡Carga de ${tipo} publicada!\nLat: ${position.coords.latitude.toFixed(4)}\nLng: ${position.coords.longitude.toFixed(4)}`,
-					);
-					// publicarCarga(tipo, position.coords.latitude, position.coords.longitude, "tu-telefono")
+					const cargas = getCargas();
+					const newCarga = {
+						id: Date.now().toString(),
+						tipo,
+						lat: position.coords.latitude,
+						lng: position.coords.longitude,
+						telefono: userPhone || "3764000000",
+						timestamp: Date.now(),
+					};
+					cargas.unshift(newCarga); // Add to beginning
+					saveCargas(cargas);
+
+					btn.innerHTML = originalHtml;
+					btn.classList.remove("pointer-events-none", "opacity-80");
+
+					showToast(`¡Carga de ${tipo} publicada con éxito!`);
 				},
 				(error) => {
-					alert(
-						"Por favor, activa el GPS para poder publicar la carga.",
+					btn.innerHTML = originalHtml;
+					btn.classList.remove("pointer-events-none", "opacity-80");
+					// Create fake data since GPS might fail in embedded previews
+					const cargas = getCargas();
+					const newCarga = {
+						id: Date.now().toString(),
+						tipo,
+						lat: -27.0, // Mock Misiones lat
+						lng: -54.0, // Mock Misiones lng
+						telefono: userPhone || "3764000000",
+						timestamp: Date.now(),
+					};
+					cargas.unshift(newCarga);
+					saveCargas(cargas);
+					showToast(
+						`GPS inactivo. ¡Carga de ${tipo} publicada igual (Simulada)!`,
+						"warning",
 					);
 				},
 			);
 		} else {
-			alert("Tu dispositivo no soporta GPS.");
+			showToast("Tu dispositivo no soporta GPS.", "error");
 		}
 	};
 
 	btnYerba?.addEventListener("click", () => publicar("Yerba"));
 	btnMadera?.addEventListener("click", () => publicar("Madera"));
+
+	// ---------------- RENDER LOADS ----------------
+	const getTimeAgo = (timestamp) => {
+		const seconds = Math.floor((Date.now() - timestamp) / 1000);
+		if (seconds < 60) return "Justo ahora";
+		const minutes = Math.floor(seconds / 60);
+		if (minutes < 60) return `Hace ${minutes} min`;
+		const hours = Math.floor(minutes / 60);
+		if (hours < 24) return `Hace ${hours} h`;
+		return `Hace ${Math.floor(hours / 24)} d`;
+	};
+
+	const renderCargas = () => {
+		if (!listaCargas) return;
+		const cargas = getCargas();
+
+		if (cargas.length === 0) {
+			listaCargas.innerHTML = `
+				<div class="text-center text-gray-400 py-10 font-bold bg-white rounded-2xl shadow-inner">
+					<p class="text-5xl mb-4 opacity-50">📡</p>
+					<p class="text-xl">No hay cargas publicadas aún.</p>
+					<p class="text-sm mt-2 font-normal">Sé el primero en la pestaña "Soy Productor"</p>
+				</div>
+			`;
+			return;
+		}
+
+		listaCargas.innerHTML = "";
+		cargas.forEach((carga) => {
+			const isYerba = carga.tipo === "Yerba";
+			const colorClass = isYerba
+				? "border-yerba-medio"
+				: "border-tierra-medio";
+			const icon = isYerba ? "🍃" : "🪵";
+			const distance = (Math.random() * 15 + 0.5).toFixed(1); // Mock distance
+
+			const article = document.createElement("article");
+			article.className = `bg-white p-5 rounded-2xl shadow-md border-l-8 ${colorClass} flex flex-col gap-3 relative animate-fade-in`;
+			article.innerHTML = `
+				<div class="flex justify-between items-start">
+					<div>
+						<p class="font-black text-2xl text-tierra-oscuro flex items-center gap-2">
+							${icon} ${carga.tipo}
+						</p>
+						<p class="text-lg font-bold text-gray-600">
+							A <span class="${isYerba ? "text-yerba-medio" : "text-tierra-medio"}">${distance} km</span> de ti
+						</p>
+					</div>
+					<span class="bg-gray-100 text-gray-600 text-sm font-bold px-3 py-1 rounded-full whitespace-nowrap">
+						${getTimeAgo(carga.timestamp)}
+					</span>
+				</div>
+
+				<a
+					href="https://wa.me/549${carga.telefono.replace(/[^0-9]/g, "")}?text=Hola!%20Vi%20tu%20carga%20de%20${carga.tipo}%20en%20AgroTurnos.%20Estoy%20cerca."
+					target="_blank"
+					rel="noopener noreferrer"
+					class="mt-2 text-center bg-[#25D366] text-white py-4 rounded-xl text-xl font-bold flex items-center justify-center gap-3 shadow-[0_5px_0_#1DA851] active:translate-y-1 active:shadow-none transition-all"
+				>
+					<svg class="w-8 h-8 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.347-.272.297-1.04 1.016-1.04 2.479 0 1.463 1.065 2.876 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"></path></svg>
+					Llamar a WhatsApp
+				</a>
+			`;
+			listaCargas.appendChild(article);
+		});
+	};
+
+	// ---------------- SECADERO LOGIC ----------------
+	let secaderoState = 0; // 0: Normal, 1: Precaucion, 2: Saturado
+	const states = [
+		{
+			text: "RECEPCIÓN NORMAL",
+			color: "text-green-500",
+			roja: "bg-gray-600 border-none shadow-none",
+			amarilla: "bg-gray-600 border-none shadow-none",
+			verde: "bg-green-500 shadow-[0_0_15px_#22c55e]",
+		},
+		{
+			text: "LENTA / PRECAUCIÓN",
+			color: "text-yellow-500",
+			roja: "bg-gray-600 border-none shadow-none",
+			amarilla: "bg-yellow-400 shadow-[0_0_15px_#facc15]",
+			verde: "bg-gray-600 border-none shadow-none",
+		},
+		{
+			text: "SATURADO / CORTE",
+			color: "text-red-500",
+			roja: "bg-red-500 shadow-[0_0_15px_#ef4444]",
+			amarilla: "bg-gray-600 border-none shadow-none",
+			verde: "bg-gray-600 border-none shadow-none",
+		},
+	];
+
+	secaderoCard?.addEventListener("click", () => {
+		secaderoState = (secaderoState + 1) % 3;
+		const s = states[secaderoState];
+
+		textoSecadero.textContent = s.text;
+		textoSecadero.className = `text-2xl font-black ${s.color} transition-colors duration-300`;
+
+		luzRoja.className = `w-10 h-10 rounded-full transition-all duration-300 ${s.roja}`;
+		luzAmarilla.className = `w-10 h-10 rounded-full transition-all duration-300 ${s.amarilla}`;
+		luzVerde.className = `w-10 h-10 rounded-full transition-all duration-300 ${s.verde}`;
+
+		showToast(
+			`Estado actualizado: ${s.text}`,
+			secaderoState === 0
+				? "success"
+				: secaderoState === 1
+					? "warning"
+					: "error",
+		);
+	});
 </script>
 
 <style>

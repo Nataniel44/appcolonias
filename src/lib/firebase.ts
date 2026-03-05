@@ -1,23 +1,24 @@
 import { initializeApp } from "firebase/app";
-import { 
-  getFirestore, 
-  collection, 
-  addDoc, 
-  onSnapshot, 
-  query, 
-  orderBy, 
-  serverTimestamp 
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp
 } from "firebase/firestore";
 // import { getAuth } from "firebase/auth";
 
 // Replace with your real Firebase config
 const firebaseConfig = {
-  apiKey: "demo-api-key",
-  authDomain: "demo-domain.firebaseapp.com",
-  projectId: "demoproject-id",
-  storageBucket: "demoproject.appspot.com",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:demo12345"
+  apiKey: "AIzaSyBltRM4ebbyBgqCYjofIaa0UddUx99SgVY",
+  authDomain: "agroturnos.firebaseapp.com",
+  projectId: "agroturnos",
+  storageBucket: "agroturnos.firebasestorage.app",
+  messagingSenderId: "368253324353",
+  appId: "1:368253324353:web:4e9d9e4c592cf5102c4ac0",
+  measurementId: "G-FFX9TF0Y39"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -56,7 +57,7 @@ export function escucharCargasDisponibles(callback: (cargas: any[]) => void) {
 export function escucharEstadoSecadero(idSecadero: string, callback: (estado: string) => void) {
   const unsubscribe = onSnapshot(collection(db, "secaderos"), (snapshot) => {
     snapshot.docs.forEach(doc => {
-      if(doc.id === idSecadero) callback(doc.data().nivelSaturacion); 
+      if (doc.id === idSecadero) callback(doc.data().nivelSaturacion);
     });
   });
   return unsubscribe;
