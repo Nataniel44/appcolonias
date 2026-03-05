@@ -6,7 +6,10 @@ import {
   onSnapshot,
   query,
   orderBy,
-  serverTimestamp
+  serverTimestamp,
+  doc,
+  updateDoc,
+  setDoc
 } from "firebase/firestore";
 // import { getAuth } from "firebase/auth";
 
@@ -61,4 +64,24 @@ export function escucharEstadoSecadero(idSecadero: string, callback: (estado: st
     });
   });
   return unsubscribe;
+}
+
+export async function actualizarEstadoSecadero(idSecadero: string, nivelSaturacion: number) {
+  try {
+    const docRef = doc(db, "secaderos", idSecadero);
+    await setDoc(docRef, { nivelSaturacion }, { merge: true });
+  } catch (e) {
+    console.error("Error al actualizar estado secadero: ", e);
+    throw e;
+  }
+}
+
+export async function marcarCargaEntregada(idCarga: string) {
+  try {
+    const docRef = doc(db, "cargas", idCarga);
+    await updateDoc(docRef, { estado: "entregada" });
+  } catch (e) {
+    console.error("Error al actualizar carga: ", e);
+    throw e;
+  }
 }
