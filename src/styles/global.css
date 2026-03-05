@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@theme {
+  --color-tierra-claro: #F4EBE1;
+  --color-tierra-medio: #8C6239;
+  --color-tierra-oscuro: #4A3525;
+  --color-yerba-claro: #A3C15A;
+  --color-yerba-medio: #5C8001;
+  --color-yerba-oscuro: #2C4000;
+}
